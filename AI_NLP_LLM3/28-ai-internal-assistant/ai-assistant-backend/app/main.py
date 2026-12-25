@@ -1,21 +1,18 @@
 from __future__ import annotations
-import datetime
 
 from fastapi import FastAPI
-
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
-
-from app.api.chat import router as chat_router
-
-from app.api.approvals import router as approvals_router
 from app.api.auth import router as auth_router
+from app.api.chat import router as chat_router
+from app.api.approvals import router as approvals_router
 from app.api.evaluation import router as evaluation_router
 from app.api.ticket import router as tickets_router
 from app.api.tools import router as tools_router
 from app.api.workflows import router as workflows_router
 
+settings = get_settings()
 
 app = FastAPI(
     title="AI Internal Assistant",
@@ -23,12 +20,9 @@ app = FastAPI(
     description="Vé phân quyền RBAC quy trình duyệt qua cổng LangGraph và openAI.",
 )
 
-
-settings = get_settings()
-
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins_list,   # dùng property mới
+    allow_origins=settings.cors_origins_list,   
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

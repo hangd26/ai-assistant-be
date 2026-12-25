@@ -3,13 +3,13 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import List
 
-from pydantic import Field, field_validator
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     """Áp dụng cấu hình ứng dụng được tải từ các biến môi trường hoặc .env."""
-
+    
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -17,30 +17,25 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
-    # Database
     DATABASE_URL: str = "sqlite:///./ai_assistant.db"
     CHECKPOINTER_DB_URL: str = "sqlite:///./checkpoints.db"
 
-    # Auth / JWT
     SECRET_KEY: str = "change-this-secret-key-in-production"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
 
-    # OpenAI / LLM
     OPENAI_API_KEY: str | None = None
     OPENAI_MODEL: str = "gpt-6-luna"
 
-    # App
     ENVIRONMENT: str = "development"
     DEBUG: bool = False
 
-    # Đổi thành str để tránh lỗi parse JSON trên Render
+    # Quan trọng: để kiểu str
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     @property
     def cors_origins_list(self) -> List[str]:
-        """Trả về list đã được parse từ chuỗi CORS_ORIGINS."""
-        return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
 
     @field_validator("SECRET_KEY")
     @classmethod
