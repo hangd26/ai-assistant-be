@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from typing import List
 
@@ -8,8 +9,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Áp dụng cấu hình ứng dụng được tải từ các biến môi trường hoặc .env."""
-    
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -30,12 +29,13 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     DEBUG: bool = False
 
-    # Quan trọng: để kiểu str
-    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+    # Không khai báo CORS_ORIGINS trong Settings
 
     @property
     def cors_origins_list(self) -> List[str]:
-        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+        """Đọc trực tiếp từ biến môi trường để tránh lỗi parse của Pydantic."""
+        raw = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
+        return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
     @field_validator("SECRET_KEY")
     @classmethod
