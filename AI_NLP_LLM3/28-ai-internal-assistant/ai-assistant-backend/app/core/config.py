@@ -31,11 +31,16 @@ class Settings(BaseSettings):
     OPENAI_MODEL: str = "gpt-6-luna"
 
     # App
-    ENVIRONMENT: str = "development"  # development | staging | production
+    ENVIRONMENT: str = "development"
     DEBUG: bool = False
-    CORS_ORIGINS: List[str] = Field(
-        default_factory=lambda: ["http://localhost:5173", "http://127.0.0.1:5173"]
-    )
+
+    # Đổi thành str để tránh lỗi parse JSON trên Render
+    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+
+    @property
+    def cors_origins_list(self) -> List[str]:
+        """Trả về list đã được parse từ chuỗi CORS_ORIGINS."""
+        return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
 
     @field_validator("SECRET_KEY")
     @classmethod
@@ -45,16 +50,7 @@ class Settings(BaseSettings):
             raise ValueError("SECRET_KEY must be changed in production environment.")
         return v
 
-    @field_validator("CORS_ORIGINS", mode="before")
-    @classmethod
-    def parse_cors(cls, v):
-        if isinstance(v, str):
-            # Hỗ trợ dạng "http://a.com,http://b.com" trong .env
-            return [origin.strip() for origin in v.split(",") if origin.strip()]
-        return v
-
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
-    """Trả về cấu hình đã được lưu cache để các giá trị từ môi trường và .env chỉ được đọc một lần."""
     return Settings()
