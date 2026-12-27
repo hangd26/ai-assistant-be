@@ -29,25 +29,14 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     DEBUG: bool = False
 
-    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
-
+    
     @property
     def cors_origins_list(self) -> List[str]:
-        
-        raw = self.CORS_ORIGINS.strip()
-        if not raw:
-            return []
-        # Hỗ trợ cả JSON array và comma-separated
-        if raw.startswith("[") and raw.endswith("]"):
-            import json
-            try:
-                parsed = json.loads(raw)
-                if isinstance(parsed, list):
-                    return [str(x).strip() for x in parsed if str(x).strip()]
-            except json.JSONDecodeError:
-                pass
-        return [o.strip() for o in raw.split(",") if o.strip()]
-
+        raw = os.getenv(
+            "CORS_ORIGINS",
+            "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
+        )
+        return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
     @field_validator("SECRET_KEY")
     @classmethod
