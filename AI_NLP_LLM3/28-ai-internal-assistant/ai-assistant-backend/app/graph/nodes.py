@@ -296,7 +296,7 @@ def approval_gate_node(state: TicketState) -> TicketState:
     if state.get("approval_status") == "rejected":
         state["status"] = "Rejected"
     elif state.get("approval_status") == "approved":
-        state["status"] = "PendingApproval"  # sẽ chuyển sang Executed ở node tiếp theo
+        state["status"] = "PendingApproval"  
 
 
 
@@ -350,7 +350,7 @@ def execute_node(state: TicketState) -> TicketState:
     )
 
     state["status"] = "Executed"
-    state["execution_result"] = result  # type: ignore[typeddict-unknown-key]
+    state["execution_result"] = result  
     _append_message(state, "assistant", "Đã thực thi với bảo vệ idempotency.")
     return state
 
