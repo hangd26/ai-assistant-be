@@ -24,7 +24,7 @@ def _persist_ticket_state(
     status: Optional[str] = None,
     description: Optional[str] = None,
 ) -> None:
-    """Persist AI workflow changes so every ticket view sees the same state."""
+    """Persist AI workflow thay đổi nên tất cả các ticket đều được nhìn thấy cùng 1 trạng thái."""
     if not status and description is None:
         return
 
@@ -425,11 +425,11 @@ def build_chat_tools(state: Dict[str, Any]):
 
     @tool("tool_approve_ticket")
     def tool_approve_ticket(ticket_id: str, notes: str = "") -> str:
-        """Approve and execute a ticket waiting for approval.
+        """Duyệt và thực thi một ticket đang chờ duyệt.
 
         Args:
-            ticket_id: ID of the ticket to approve.
-            notes: Optional approval notes.
+            ticket_id: ID của ticket cần duyệt.
+            notes: Ghi chú duyệt tùy chọn.
         """
         role = str(user_role).strip().lower()
         if role not in {"approver", "admin"}:
@@ -447,9 +447,7 @@ def build_chat_tools(state: Dict[str, Any]):
             )
             if not ticket or ticket.status != "PendingApproval":
                 return json.dumps(
-                    {
-                        "error": "Ticket không tồn tại hoặc không ở trạng thái PendingApproval."
-                    },
+                    {"error": "Ticket không tồn tại hoặc không ở trạng thái PendingApproval."},
                     ensure_ascii=False,
                 )
 
@@ -490,14 +488,16 @@ def build_chat_tools(state: Dict[str, Any]):
                 approver_id=user_id,
                 approval_notes=notes.strip(),
             )
-            new_status = result.get("status") if isinstance(result, dict) else None
-            _persist_ticket_state(ticket_id, status=new_status)
+            final_status = result.get("status") if isinstance(result, dict) else None
+            if final_status:
+                _persist_ticket_state(ticket_id, status=final_status)
 
             return json.dumps(
                 {
                     "ticket_id": ticket_id,
                     "decision": "approved",
-                    "workflow_status": new_status,
+                    "workflow_status": final_status,
+                    "execution_result": result.get("execution_result") if isinstance(result, dict) else None,
                     "message": "Đã duyệt ticket và thực thi thành công.",
                 },
                 ensure_ascii=False,
@@ -511,39 +511,45 @@ def build_chat_tools(state: Dict[str, Any]):
     @tool("tool_get_workflow_knowledge")
     def tool_get_workflow_knowledge(ticket_type: str = "") -> str:
         """Lấy kiến thức quy trình xử lý theo loại ticket.
-        
+
         Args:
-            ticket_type: software_support | device_request | access_request. 
-                         Để trống để lấy tất cả.
+            ticket_type: software_support | device_request | access_request.
+                Để trống để lấy tất cả.
         """
         db = SessionLocal()
         try:
             from app.models.workflow_knowledge import WorkflowKnowledge
+
             query = db.query(WorkflowKnowledge)
-            tt = (ticket_type or "").strip().lower()
-            if tt and tt not in {"", "all", "tất cả"}:
-                query = query.filter(WorkflowKnowledge.ticket_type == tt)
-            rows = query.order_by(WorkflowKnowledge.ticket_type, WorkflowKnowledge.step_order).all()
-            result = {
-                "source": "database",
-                "count": len(rows),
-                "knowledge": [
-                    {
-                        "id": r.id,
-                        "ticket_type": r.ticket_type,
-                        "step_order": r.step_order,
-                        "step_name": r.step_name,
-                        "description": r.description,
-                        "related_policies": r.related_policies,
-                        "conditions": r.conditions,
-                        "owner_role": r.owner_role,
-                    }
-                    for r in rows
-                ],
-            }
-            if not rows:
-                result["note"] = "Chưa có dữ liệu workflow knowledge. Chạy seed để nạp."
-            return json.dumps(result, ensure_ascii=False, default=str)
+            ticket_type = (ticket_type or "").strip().lower()
+            if ticket_type and ticket_type not in {"", "all", "tất cả"}:
+                query = query.filter(WorkflowKnowledge.ticket_type == ticket_type)
+
+            rows = query.order_by(
+                WorkflowKnowledge.ticket_type,
+                WorkflowKnowledge.step_order,
+            ).all()
+            return json.dumps(
+                {
+                    "source": "database",
+                    "count": len(rows),
+                    "knowledge": [
+                        {
+                            "id": row.id,
+                            "ticket_type": row.ticket_type,
+                            "step_order": row.step_order,
+                            "step_name": row.step_name,
+                            "description": row.description,
+                            "related_policies": row.related_policies,
+                            "conditions": row.conditions,
+                            "owner_role": row.owner_role,
+                        }
+                        for row in rows
+                    ],
+                },
+                ensure_ascii=False,
+                default=str,
+            )
         except Exception as exc:
             return json.dumps({"error": str(exc), "knowledge": []}, ensure_ascii=False)
         finally:

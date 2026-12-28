@@ -6,7 +6,9 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from app.core.config import get_settings
-from app.models.base import Base
+from app.core.database import Base
+
+# Import tất cả models để Alembic nhận diện bảng
 from app.models.approval import Approval
 from app.models.asset import Asset
 from app.models.chat import ChatMessage
@@ -16,31 +18,18 @@ from app.models.ticket import Ticket
 from app.models.user import User
 from app.models.workflow_knowledge import WorkflowKnowledge
 
-# Import all models here so SQLAlchemy registers every table in Base.metadata.
-from app.models import (  # noqa: F401
-    Approval,
-    Asset,
-    Base,
-    ChatMessage,
-    IdempotencyKey,
-    Policy,
-    Ticket,
-    User,
-    WorkflowKnowledge,
-)
 
 config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-
 target_metadata = Base.metadata
 
-
 database_url = get_settings().DATABASE_URL
-config.set_main_option("sqlalchemy.url", database_url)
 
+from urllib.parse import quote_plus
+config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
 def run_migrations_offline() -> None:
     """Tạo SQL để dịch chuyển dữ liệu mà không cần kết nối dữ liệu online."""
