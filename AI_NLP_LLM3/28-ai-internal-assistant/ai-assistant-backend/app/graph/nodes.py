@@ -57,9 +57,9 @@ def _safe_read_policy(state: TicketState, ticket_type: str | None, keywords: Lis
             return read_policy(state)
 
 
-# ---------------------------------------------------------------------------
+# --------------------------------------------------------------------------
 # Nodes
-# ---------------------------------------------------------------------------
+# --------------------------------------------------------------------------
 
 def triage_node(state: TicketState) -> TicketState:
     """
@@ -187,7 +187,7 @@ def need_info_node(state: TicketState) -> TicketState:
 
     state["need_info_question"] = question
     _append_message(state, "assistant", question)
-    # Không bắt buộc interrupt ở đây: route_after_need_info → END đã đủ để pause.
+    
     return state
 
 

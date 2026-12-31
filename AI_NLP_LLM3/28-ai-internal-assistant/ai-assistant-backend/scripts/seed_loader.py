@@ -13,7 +13,6 @@ from pathlib import Path
 backend_dir = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(backend_dir))
 
-from datetime import datetime
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal, engine, Base
@@ -99,12 +98,25 @@ def seed_policies(db: Session):
     print("  + Policies done")
 
 
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+HANOI_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
+
 def seed_tickets(db: Session):
     print(f"\n→ Seed {len(TICKETS)} tickets...")
     for t in TICKETS:
         existing = db.query(Ticket).filter(Ticket.id == t["id"]).first()
         if existing:
             continue
+        created = datetime.fromisoformat(t["created_at"])
+        updated = datetime.fromisoformat(t["updated_at"])
+
+        if created.tzinfo is None:
+            created = created.replace(tzinfo=HANOI_TZ)
+        if updated.tzinfo is None:
+            updated = updated.replace(tzinfo=HANOI_TZ)
+
         ticket = Ticket(
             id=t["id"],
             title=t["title"],
@@ -114,8 +126,8 @@ def seed_tickets(db: Session):
             status=t["status"],
             created_by=t["created_by"],
             assigned_to=t.get("assigned_to"),
-            created_at=datetime.fromisoformat(t["created_at"]),
-            updated_at=datetime.fromisoformat(t["updated_at"]),
+            created_at=created,
+            updated_at=updated,
         )
         db.add(ticket)
     db.commit()

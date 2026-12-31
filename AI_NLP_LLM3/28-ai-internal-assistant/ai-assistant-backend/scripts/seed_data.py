@@ -595,12 +595,10 @@ access_cases = [
      "u-sender-03", "u-support-02", [], [], False, True),
    
    
-   # rà lại đoạn này: 
     ("Xin quyền database production", 
      "Cần query trực tiếp DB production để debug. KHẨN.", 
-     "urgent", "PendingApproval", "medium", 
+     "urgent", "PendingApproval", 
      "u-sender-03", "u-support-01", [], []),
-     
      
      
     ("Xin quyền Confluence space mới", 

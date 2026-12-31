@@ -10,7 +10,7 @@ from app.core.database import Base
 HANOI_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 
 class Ticket(Base):
-    """Vé di chuyển qua trạng thái workflow LangGraph."""
+    """Yêu cầu di chuyển qua trạng thái workflow LangGraph."""
 
     __tablename__ = "tickets"
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
+from unittest import result
 from zoneinfo import ZoneInfo
 
 from typing import Any, Dict, List, Optional
@@ -15,6 +16,7 @@ from app.schemas.ticket import TicketCreate
 from app.services.ticket_service import TicketService
 from app.tools.draft_tool import draft_action
 from app.tools.policy_tool import read_policy
+from app.tools.pending_approval_tool import list_pending_approvals
 
 HANOI_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 
@@ -555,6 +557,23 @@ def build_chat_tools(state: Dict[str, Any]):
         finally:
             db.close()
 
+
+    @tool("tool_list_pending_approvals")
+    def tool_list_pending_approvals() -> str:
+        """Liệt kê các ticket đang ở trạng thái PendingApproval (dành cho approver/admin)."""
+        if user_role not in {"approver", "admin"}:
+            return json.dumps(
+                {"error": "Chỉ approver hoặc admin mới được xem danh sách chờ duyệt.", "tickets": []},
+                ensure_ascii=False,
+            )
+        
+        result = list_pending_approvals(
+        state,
+        approver_role=user_role,
+        )
+        return json.dumps(result, ensure_ascii=False, default=str)
+    
+
     return [
         tool_read_policy,
         tool_create_ticket,
@@ -565,4 +584,5 @@ def build_chat_tools(state: Dict[str, Any]):
         tool_confirm_execution,
         tool_approve_ticket,
         tool_get_workflow_knowledge,
+        tool_list_pending_approvals
     ]
